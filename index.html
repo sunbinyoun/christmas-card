@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>빛의 트리 · Merry Christmas</title>
-<meta name="claude:search" content="A tap-to-play Christmas greeting card under an aurora night sky. Each tap sends an orb of light spiralling into a rotating light-sculpture Christmas tree. When it fills, the tree ignites like a festival luminarie, the star flares and fireworks burst behind a Merry Christmas message.">
-<meta property="og:title" content="빛의 트리 · Merry Christmas">
-<meta property="og:description" content="화면을 톡톡 두드려 트리에 빛을 모아 주세요. 점등식이 시작돼요.">
+<title>아기 요정의 점등식 · Merry Christmas</title>
+<meta name="claude:search" content="A tap-fast Christmas card game. Tap quickly to lift a baby fairy scattering gold dust up a light-sculpture tree; reach the star within 5 seconds to ignite the luminarie and fireworks behind a Merry Christmas message.">
+<meta property="og:title" content="아기 요정의 점등식 · Merry Christmas">
+<meta property="og:description" content="빠르게 톡톡! 5초 안에 아기 요정을 트리 꼭대기 별까지 올려 주세요.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Nanum+Myeongjo:wght@400;700&display=swap" rel="stylesheet">
@@ -20,6 +20,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #hud{position:absolute;top:calc(16px + env(safe-area-inset-top));left:24px;right:24px;display:flex;gap:12px;align-items:center;pointer-events:none}
 #bar{flex:1;height:2px;background:#ffffff22;border-radius:2px;overflow:hidden}
 #fill{height:100%;width:0;background:linear-gradient(90deg,#f3d28a,#fff6df);box-shadow:0 0 10px #f3d28a;transition:width .25s}
+#timer{font:700 20px "Nanum Myeongjo",serif;color:var(--gold);min-width:2.6em;text-shadow:0 0 10px #f3d28a88;font-variant-numeric:tabular-nums}
+#timer.hurry{color:#ff9b8a;text-shadow:0 0 10px #ff6b7a88}
 #snd{pointer-events:auto;font:13px "Nanum Myeongjo",serif;color:var(--ink);background:#ffffff12;border:1px solid #ffffff30;border-radius:99px;padding:7px 14px;min-height:36px;cursor:pointer;backdrop-filter:blur(4px)}
 #tapHint{position:absolute;left:0;right:0;top:calc(14% + env(safe-area-inset-top));text-align:center;font-size:15px;letter-spacing:.2em;color:#f6efe2cc;pointer-events:none;animation:breathe 2.4s ease-in-out infinite}
 @keyframes breathe{50%{opacity:.35}}
@@ -27,9 +29,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .panel button{pointer-events:auto}
 .from{font-size:14px;color:#f3d28acc;margin:0 0 4px;letter-spacing:.05em}
 h1{margin:0;font-weight:400;line-height:1.1;background:linear-gradient(180deg,#fff8e6 10%,#f3d28a 55%,#c99a4b);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px #f3c77a66)}
-#intro h1{font:700 clamp(32px,9.5vw,44px)/1.25 "Nanum Myeongjo",serif;margin:6px 0 14px}
+#intro h1,#fail h1{font:700 clamp(32px,9.5vw,44px)/1.25 "Nanum Myeongjo",serif;margin:6px 0 14px}
 #end h1{font:clamp(44px,12.5vw,62px)/1.2 "Great Vibes",cursive;padding:0 .1em}
 .panel p{margin:0 auto 6px;max-width:22em;font-size:clamp(15px,4.2vw,16.5px);text-shadow:0 1px 10px #000}
+.rec{font-size:14px!important;color:var(--gold);letter-spacing:.04em;margin:2px auto 8px!important}
 .sign{font-weight:700;color:var(--gold);margin-top:14px!important;letter-spacing:.08em}
 button.big{font:700 17px "Nanum Myeongjo",serif;color:#fff8e6;background:linear-gradient(180deg,#f3d28a33,#f3d28a14);border:1px solid #f3d28a99;border-radius:99px;padding:13px 40px;min-height:50px;cursor:pointer;margin-top:22px;box-shadow:0 0 24px #f3d28a33,inset 0 0 12px #f3d28a22;letter-spacing:.1em;backdrop-filter:blur(4px)}
 button.big:active{transform:scale(.97)}
@@ -48,18 +51,24 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 </head>
 <body>
 <main>
-<canvas id="cv" aria-label="화면을 두드려 빛의 트리를 점등하는 카드"></canvas>
-<div id="hud" hidden><div id="bar"><div id="fill"></div></div><button id="snd" type="button">소리 켬</button></div>
-<div id="tapHint" hidden>화면을 톡톡 두드려 주세요</div>
+<canvas id="cv" aria-label="화면을 빠르게 두드려 아기 요정을 트리 꼭대기로 올리는 카드"></canvas>
+<div id="hud" hidden><div id="timer">5.0</div><div id="bar"><div id="fill"></div></div><button id="snd" type="button">소리 켬</button></div>
+<div id="tapHint" hidden>준비되면 톡! 첫 탭부터 5초예요</div>
 <section id="intro" class="panel">
 <p class="from" id="fromLine">크리스마스 카드가 도착했어요</p>
-<h1>빛의 트리</h1>
-<p>화면을 톡톡 두드릴 때마다<br>트리에 빛이 하나씩 모여요.</p>
-<p>빛이 가득 차면 점등식이 시작돼요.</p>
+<h1>아기 요정의 점등식</h1>
+<p>화면을 빠르게 톡톡 두드리면<br>아기 요정이 금가루를 뿌리며 날아올라요.</p>
+<p>5초 안에 꼭대기 별에 닿으면<br>트리에 불이 켜지고 불꽃놀이가 시작돼요.</p>
 <button id="go" class="big" type="button">시작하기</button>
+</section>
+<section id="fail" class="panel" hidden>
+<h1>아쉬워요!</h1>
+<p id="failMsg"></p>
+<button id="retry" class="big" type="button">다시 도전</button>
 </section>
 <section id="end" class="panel" hidden>
 <h1>Merry Christmas</h1>
+<p class="rec" id="rec"></p>
 <p>올 한 해 함께해서 즐거웠어요.<br>따뜻하고 반짝이는 성탄 보내세요.</p>
 <p class="sign" id="sign">윤선빈 올림</p>
 </section>
@@ -98,7 +107,8 @@ function sprite(col){
 }
 function dot(x,y,r,col,a){if(a<=0)return;c.globalAlpha=Math.min(1,a);c.drawImage(sprite(col),x-r,y-r,r*2,r*2)}
 
-const GOAL=24
+const LIMIT=5,DECAY=.05
+const DUST=['#ffd98a','#fff3d6','#ffe9b8','#ffc96b','#ffffff']
 const WARM=['#ffd98a','#ffe9b8','#fff3d6','#ffc96b']
 const ACCENT=['#ff6b7a','#7fe3a8','#79b8ff','#ff9bd2','#c6a6ff']
 const FW=['#ff5d6c','#ffd36b','#7ab8ff','#ff9bd2','#b99cff','#7fe3a8','#ffffff','#ffad5b']
@@ -116,7 +126,8 @@ for(let k=0;k<3;k++)for(let i=0;i<230;i++){
 }
 TREE.sort((a,b)=>b.s-a.s) // bottom first, the order the tree fills
 
-let phase='intro',taps=0,fillF=0,orbs=[],parts=[],rockets=[],ripples=[],finT=0,fwT=0,rot=0
+let phase='intro',hT=0,hD=0,tapN=0,tLeft=LIMIT,started=false,step=.046,failT=0,parts=[],rockets=[],ripples=[],finT=0,fwT=0,rot=0
+let fx=0,fy=0,fdir=1,fdirT=1,flapK=0
 // ---------- sound ----------
 let ac=null,muted=false,bus=null,noiseBuf=null
 function audio(){
@@ -186,25 +197,25 @@ function drawSky(time){
 }
 function drawTree(time){
  const t=geo(),fin=phase==='fin'||phase==='end'
- const ign=phase==='end'?99:phase==='fin'?finT*1.4:0 // ignition wave climbing the tree
+ const ign=phase==='end'?99:phase==='fin'?finT*1.2:0 // festival colours spread down from the star
  c.globalCompositeOperation='lighter'
  // ground glow and halo grow with the light gathered
- const amt=fin?1:fillF
+ const amt=fin?1:hD
  dot(t.cx,G,t.half*1.5*(.4+amt),'#ffcf7a',.12+.35*amt)
  if(fin)dot(t.cx,t.top+t.h*.55,t.h*.9,'#ffcf7a',.18+.05*sin(time*1.5))
- const N=TREE.length,litN=fillF*N
+ const N=TREE.length,lim=1-hD
  for(let i=0;i<N;i++){
   const p=TREE[i],[x,y,z]=treePos(p),depth=.45+.55*(z+1)/2
   let col,a,r
-  const on=fin?(1-p.s)<ign:i<litN
+  const on=fin||p.s>=lim
   if(on){
    const tw=.65+.35*sin(time*(fin?5:3)+p.p)
-   col=fin&&p.acc?p.acc:p.warm;a=depth*tw;r=(fin?5.5:4.6)*depth
+   col=fin&&p.acc&&p.s<ign?p.acc:p.warm;a=depth*tw;r=(fin&&p.s<ign?5.5:4.6)*depth
   }else{col='#a9c6ff';a=.3*depth;r=3.2*depth}
   dot(x,y,r,col,a)
  }
  // star
- const k=phase==='end'?1:phase==='fin'?clamp((finT-.9)/.6,0,1):0
+ const k=phase==='end'?1:phase==='fin'?clamp((finT-.15)/.5,0,1):0
  const sx=t.cx,sy=t.top-t.h*.03
  if(k>0){
   const R=t.h*.06*(1+.06*sin(time*3))
@@ -227,13 +238,6 @@ function drawFront(time,dt){
   dot(b.x*W+sin(time*.3+b.p)*20,b.y*H,b.r,b.col,.09+.05*sin(time+b.p))
  }
  for(const r of ripples){const a=r.life;c.globalAlpha=a*.6;c.strokeStyle='#ffe9b8';c.lineWidth=1.5;c.beginPath();c.arc(r.x,r.y,(1-a)*60+6,0,TAU);c.stroke()}
- for(const o of orbs){
-  const [tx,ty]=treePos(TREE[o.i]),u=o.t,e=u*u*(3-2*u)
-  const x=o.x0+(tx-o.x0)*e+sin(u*PI)*o.curl,y=o.y0+(ty-o.y0)*e-sin(u*PI)*60
-  dot(x,y,16,'#ffd98a',.9);dot(x,y,5,'#ffffff',1)
-  o.trail.push([x,y]);if(o.trail.length>14)o.trail.shift()
-  o.trail.forEach(([px,py],j)=>dot(px,py,6*j/14,'#ffd98a',.35*j/14))
- }
  for(const r of rockets){dot(r.x,r.y,9,'#ffe2a8',1)}
  for(const p of parts){
   let a=clamp(p.life/p.max*1.3,0,1)
@@ -267,24 +271,96 @@ function explode(r){
 function launch(){rockets.push({x:rnd(W*.12,W*.88),y:G,ty:rnd(H*.06,H*.3),vy:-H*rnd(.75,.95),col:pick(FW),col2:pick(FW)})}
 function sparkle(x,y,n,cols,sp){for(let i=0;i<n;i++){const a=rnd(0,TAU),v=rnd(20,sp);parts.push({x,y,vx:cos(a)*v,vy:sin(a)*v,life:rnd(.4,.9),max:.9,col:pick(cols),r:rnd(2,4),g:40})}}
 
+// ---------- fairy ----------
+function starPos(){const t=geo();return [t.cx,t.top-t.h*.03]}
+function fairyTarget(time){
+ const t=geo(),sc=Math.min(W,H)/400
+ if(phase==='fin'||phase==='end'){
+  const [sx,sy]=starPos(),a=time*.9
+  return [sx+cos(a)*46*sc,sy+14*sc+sin(a)*14*sc]
+ }
+ // spiral up around the tree as she climbs
+ const s=1-hD,ang=PI*.78+hD*2.5*TAU,r=t.half*(.04+.96*s)+22*sc
+ return [t.cx+r*cos(ang),t.top+s*t.h+sin(ang)*r*.18-30*sc]
+}
+function wandTip(){const sc=Math.min(W,H)/400*1.35;return [fx+fdir*19*sc,fy-11*sc]}
+function wing(x,y,rx,ry,rot,fl,a){
+ c.save();c.translate(-3,-2);c.scale(fl,1);c.translate(3,2)
+ c.translate(x,y);c.rotate(rot)
+ const g=c.createRadialGradient(0,0,0,0,0,ry)
+ g.addColorStop(0,'rgba(255,255,255,'+a+')');g.addColorStop(.7,'rgba(190,225,255,'+a*.6+')');g.addColorStop(1,'rgba(170,210,255,0)')
+ c.fillStyle=g;c.beginPath();c.ellipse(0,0,rx,ry,0,0,TAU);c.fill()
+ c.strokeStyle='rgba(255,255,255,'+a*.7+')';c.lineWidth=.8;c.stroke()
+ c.restore()
+}
+function drawFairy(time){
+ const sc=Math.min(W,H)/400*1.35,bob=sin(time*3.2)*3*sc
+ const flap=.45+.55*Math.abs(sin(time*(9+flapK*20)))
+ c.save();c.translate(fx,fy+bob);c.scale(fdir*sc,sc)
+ c.globalCompositeOperation='lighter'
+ dot(0,0,48,'#ffe2a0',.35+.25*flapK);dot(0,-4,20,'#fff3d6',.25)
+ wing(-9,-15,8,16,-.55,flap,.55);wing(-8,-1,6,10,-1.15,flap,.45)
+ c.globalCompositeOperation='source-over';c.globalAlpha=1
+ // dress
+ const dg=c.createLinearGradient(0,0,0,20);dg.addColorStop(0,'#ffe0ef');dg.addColorStop(1,'#ff9fca')
+ c.fillStyle=dg;c.beginPath();c.moveTo(-3,1);c.quadraticCurveTo(-6,10,-11,19)
+ for(let i=0;i<4;i++)c.quadraticCurveTo(-11+i*5.5+2.75,23,-11+(i+1)*5.5,19)
+ c.quadraticCurveTo(6,10,3,1);c.closePath();c.fill()
+ c.fillStyle='#fff6c8';for(const [dx,dy] of [[-4,12],[3,15],[0,8],[6,18],[-7,17]]){c.beginPath();c.arc(dx,dy,.9,0,TAU);c.fill()}
+ // legs and feet
+ c.fillStyle='#ffe3d3';c.beginPath();c.arc(-3,23.5,2,0,TAU);c.arc(3.5,23,2,0,TAU);c.fill()
+ // arm and wand
+ c.strokeStyle='#ffe3d3';c.lineWidth=2.6;c.lineCap='round';c.beginPath();c.moveTo(2,5);c.lineTo(10,1);c.stroke()
+ c.strokeStyle='#f3d28a';c.lineWidth=1.4;c.beginPath();c.moveTo(10,1.5);c.lineTo(17,-8);c.stroke()
+ // head: hair, face, bangs
+ c.fillStyle='#e7a2cf';c.beginPath();c.arc(-1.5,-9,10.5,0,TAU);c.fill()
+ c.beginPath();c.arc(-9,-4,4,0,TAU);c.fill()
+ c.fillStyle='#ffe8da';c.beginPath();c.arc(1.5,-7.5,8.4,0,TAU);c.fill()
+ c.fillStyle='#e7a2cf';c.beginPath();c.moveTo(-7,-9);c.quadraticCurveTo(0,-20,10,-10);c.quadraticCurveTo(5,-13,2,-10.5);c.quadraticCurveTo(-2,-13,-7,-9);c.fill()
+ // tiny star clip
+ c.fillStyle='#ffd86b';c.beginPath()
+ for(let i=0;i<10;i++){const r=i%2?1.4:3.4,a=-PI/2+i*PI/5;c.lineTo(-6+r*cos(a),-15+r*sin(a))}
+ c.fill()
+ // happy closed eyes, cheeks, smile
+ c.strokeStyle='#6b4148';c.lineWidth=1.2;c.lineCap='round'
+ c.beginPath();c.arc(-.5,-7,1.7,PI*1.15,PI*1.85);c.stroke()
+ c.beginPath();c.arc(5.2,-7,1.7,PI*1.15,PI*1.85);c.stroke()
+ c.fillStyle='rgba(255,130,160,.55)';c.beginPath();c.arc(-2.5,-4,1.9,0,TAU);c.arc(7.4,-4,1.9,0,TAU);c.fill()
+ c.beginPath();c.arc(2.4,-4.2,1.4,PI*.15,PI*.85);c.stroke()
+ // wand star glows
+ c.globalCompositeOperation='lighter'
+ dot(17,-9,14,'#ffd98a',.8);dot(17,-9,5,'#ffffff',1)
+ c.restore();c.globalCompositeOperation='source-over';c.globalAlpha=1
+}
+function dust(n,sp){
+ const [x,y]=wandTip()
+ for(let i=0;i<n;i++)parts.push({x:x+rnd(-6,6),y:y+rnd(-6,6),vx:rnd(-sp,sp),vy:rnd(5,sp*1.4),life:rnd(.7,1.4),max:1.4,col:pick(DUST),r:rnd(1.6,3.6),glit:true,g:45})
+}
+
 // ---------- game ----------
-function setHud(){$('fill').style.width=(taps/GOAL*100)+'%'}
-function reset(){taps=0;arrived=0;fillF=0;orbs=[];parts=[];rockets=[];ripples=[];finT=0;fwT=0}
+function setHud(){
+ $('fill').style.width=(hT*100)+'%'
+ $('timer').textContent=Math.max(0,tLeft).toFixed(1)
+ $('timer').classList.toggle('hurry',started&&tLeft<1.5)
+}
+function reset(){hT=0;hD=0;tapN=0;tLeft=LIMIT;started=false;parts=[];rockets=[];ripples=[];finT=0;fwT=0;failT=0}
+function hidePanels(){for(const id of ['intro','end','endBottom','fail'])$(id).hidden=true}
 function startGame(){
- audio();reset();phase='play';setHud()
- $('intro').hidden=true;$('end').hidden=true;$('endBottom').hidden=true;$('hud').hidden=false;$('tapHint').hidden=false
+ audio();reset();phase='play';setHud();hidePanels()
+ $('hud').hidden=false;$('tapHint').hidden=false
 }
 $('go').onclick=e=>{e.stopPropagation();startGame()}
 $('again').onclick=e=>{e.stopPropagation();startGame()}
-let arrived=0
+$('retry').onclick=e=>{e.stopPropagation();startGame()}
 function tap(x,y){
  ripples.push({x,y,life:1})
- if(phase==='play'&&taps<GOAL){
-  const i=taps++
-  setHud();$('tapHint').hidden=true
-  chime(NOTES[i]);sparkle(x,y,10,WARM,120)
-  const target=Math.min(TREE.length-1,Math.floor((i+.5)/GOAL*TREE.length))
-  orbs.push({i:target,x0:x,y0:y,t:0,curl:rnd(-60,60),trail:[]})
+ if(phase==='play'){
+  audio()
+  if(!started){started=true;$('tapHint').hidden=true}
+  chime(NOTES[tapN%NOTES.length],0,.12);tapN++
+  hT=Math.min(1,hT+step);flapK=1;dust(7,40)
+  setHud()
+  if(hT>=1)win()
  }else if(phase==='end'){
   audio()
   if(y<G-H*.1)explode({x,y,col:pick(FW),col2:pick(FW)})
@@ -294,24 +370,44 @@ function tap(x,y){
 cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();tap((e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H)})
 addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&phase==='play'){e.preventDefault();tap(W/2,H*.3)}})
 
-function startFinale(){
+function win(){
  phase='fin';finT=0;$('hud').hidden=true
- const t=geo();sparkle(t.cx,G,40,WARM,260)
- chime(G5,.05,.18);[C5,E5,G5,C5*2,E5*2].forEach((f,i)=>chime(f,.5+i*.12,.1))
+ $('rec').textContent=(LIMIT-tLeft).toFixed(1)+'초 만에 별에 닿았어요!'
+ const [sx,sy]=starPos();sparkle(sx,sy,50,WARM,280)
+ chime(G5,.05,.18);[C5,E5,G5,C5*2,E5*2].forEach((f,i)=>chime(f,.3+i*.12,.1))
+}
+function fail(){
+ phase='fail';failT=0;$('hud').hidden=true
+ const pct=Math.round(hT*100)
+ $('failMsg').innerHTML=(pct>=80?'거의 다 왔어요! ':'')+'요정이 별까지 '+pct+'% 올라갔어요.<br>조금만 더 빨리 톡톡톡 눌러 주세요!'
+ step=Math.min(.065,step*1.08) // a little easier on every retry
+ chime(E5,0,.1);chime(C5,.18,.1);chime(G5/2,.36,.1)
 }
 function showEnd(){phase='end';$('end').hidden=false;$('endBottom').hidden=false}
 
-function update(dt){
+function update(dt,time){
  rot+=dt*(phase==='fin'?.9:phase==='end'?.35:.22)
- fillF+=(arrived/GOAL-fillF)*Math.min(1,dt*5)
- for(const o of orbs){o.t+=dt/.7;if(o.t>=1){arrived++;const [x,y]=treePos(TREE[o.i]);sparkle(x,y,8,WARM,90)}}
- orbs=orbs.filter(o=>o.t<1)
- if(phase==='play'&&arrived>=GOAL&&!orbs.length)startFinale()
+ if(phase==='play'&&started){
+  tLeft-=dt;hT=Math.max(0,hT-DECAY*dt);setHud()
+  if(tLeft<=0)fail()
+ }
+ if(phase==='fail'){
+  hT=Math.max(0,hT-dt*.3);failT+=dt
+  if(failT>.8&&$('fail').hidden)$('fail').hidden=false
+ }
+ hD+=(hT-hD)*Math.min(1,dt*8)
+ flapK=Math.max(0,flapK-dt*2.5)
+ // fairy follows her path; faces the way she moves
+ const [tx,ty]=fairyTarget(time),k=Math.min(1,dt*(phase==='fin'?4:9))
+ if(Math.abs(tx-fx)>1.5)fdirT=tx>fx?1:-1
+ fdir+=(fdirT-fdir)*Math.min(1,dt*10);if(Math.abs(fdir)<.15)fdir=fdirT*.15
+ fx+=(tx-fx)*k;fy+=(ty-fy)*k
+ if(Math.random()<dt*(6+flapK*30))dust(1,18)
  if(phase==='fin'||phase==='end'){
   finT+=dt
   if(phase==='fin'&&finT>1.6)showEnd()
   fwT-=dt
-  if(finT>1.3&&fwT<=0){
+  if(finT>1.1&&fwT<=0){
    const n=finT<9?pick([1,2,2,3]):1
    for(let i=0;i<n;i++)launch()
    fwT=finT<9?rnd(.35,.7):rnd(1.6,2.8)
@@ -333,9 +429,10 @@ let last=performance.now()
 function loop(now){
  const dt=Math.min(.05,(now-last)/1000);last=now
  const time=now/1000
- update(dt);drawSky(time);drawTree(time);drawFront(time,dt)
+ update(dt,time);drawSky(time);drawTree(time);drawFairy(time);drawFront(time,dt)
  requestAnimationFrame(loop)
 }
+{const [x,y]=fairyTarget(0);fx=x;fy=y}
 requestAnimationFrame(loop)
 }
 </script>
