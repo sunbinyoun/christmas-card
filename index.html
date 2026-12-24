@@ -40,6 +40,8 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 #endBottom{position:absolute;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));text-align:center;pointer-events:none}
 #endBottom small{display:block;font-size:13px;color:#f6efe2;letter-spacing:.05em;text-shadow:0 0 6px #000,0 0 12px #000}
 #endBottom button{pointer-events:auto;margin-top:8px}
+#win{position:absolute;left:0;right:0;top:30%;text-align:center;pointer-events:none;font:700 clamp(48px,15vw,72px)/1 "Nanum Myeongjo",serif;color:#fff3d6;text-shadow:0 0 18px #f3c77a,0 0 40px #f3c77acc;animation:pop 1.9s ease-out both}
+@keyframes pop{0%{opacity:0;transform:scale(.4)}18%{opacity:1;transform:scale(1.15)}30%{transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:scale(1.05)}}
 [hidden]{display:none!important}
 #end h1{animation:rise 2.2s ease-out both}
 #end p,#endBottom{animation:fade 1.6s both}
@@ -53,6 +55,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 <main>
 <canvas id="cv" aria-label="화면을 빠르게 두드려 아기 요정을 트리 꼭대기로 올리는 카드"></canvas>
 <div id="hud" hidden><div id="timer">5.0</div><div id="bar"><div id="fill"></div></div><button id="snd" type="button">소리 켬</button></div>
+<div id="win" hidden>성공!</div>
 <div id="tapHint" hidden>준비되면 톡! 첫 탭부터 5초예요</div>
 <section id="intro" class="panel">
 <p class="from" id="fromLine">크리스마스 카드가 도착했어요</p>
@@ -107,7 +110,7 @@ function sprite(col){
 }
 function dot(x,y,r,col,a){if(a<=0)return;c.globalAlpha=Math.min(1,a);c.drawImage(sprite(col),x-r,y-r,r*2,r*2)}
 
-const LIMIT=5,DECAY=.05
+const LIMIT=5,DECAY=.04
 const DUST=['#ffd98a','#fff3d6','#ffe9b8','#ffc96b','#ffffff']
 const WARM=['#ffd98a','#ffe9b8','#fff3d6','#ffc96b']
 const ACCENT=['#ff6b7a','#7fe3a8','#79b8ff','#ff9bd2','#c6a6ff']
@@ -126,7 +129,7 @@ for(let k=0;k<3;k++)for(let i=0;i<230;i++){
 }
 TREE.sort((a,b)=>b.s-a.s) // bottom first, the order the tree fills
 
-let phase='intro',hT=0,hD=0,tapN=0,tLeft=LIMIT,started=false,step=.046,failT=0,parts=[],rockets=[],ripples=[],finT=0,fwT=0,rot=0
+let phase='intro',hT=0,hD=0,tapN=0,tLeft=LIMIT,started=false,step=.06,failT=0,parts=[],rockets=[],ripples=[],finT=0,fwT=0,rot=0
 let fx=0,fy=0,fdir=1,fdirT=1,flapK=0
 // ---------- sound ----------
 let ac=null,muted=false,bus=null,noiseBuf=null
@@ -344,7 +347,7 @@ function setHud(){
  $('timer').classList.toggle('hurry',started&&tLeft<1.5)
 }
 function reset(){hT=0;hD=0;tapN=0;tLeft=LIMIT;started=false;parts=[];rockets=[];ripples=[];finT=0;fwT=0;failT=0}
-function hidePanels(){for(const id of ['intro','end','endBottom','fail'])$(id).hidden=true}
+function hidePanels(){for(const id of ['intro','end','endBottom','fail','win'])$(id).hidden=true}
 function startGame(){
  audio();reset();phase='play';setHud();hidePanels()
  $('hud').hidden=false;$('tapHint').hidden=false
@@ -372,7 +375,8 @@ addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&phase==='play'
 
 function win(){
  phase='fin';finT=0;$('hud').hidden=true
- $('rec').textContent=(LIMIT-tLeft).toFixed(1)+'초 만에 별에 닿았어요!'
+ $('rec').textContent='성공! '+(LIMIT-tLeft).toFixed(1)+'초 만에 별에 닿았어요'
+ $('win').hidden=false
  const [sx,sy]=starPos();sparkle(sx,sy,50,WARM,280)
  chime(G5,.05,.18);[C5,E5,G5,C5*2,E5*2].forEach((f,i)=>chime(f,.3+i*.12,.1))
 }
@@ -380,10 +384,10 @@ function fail(){
  phase='fail';failT=0;$('hud').hidden=true
  const pct=Math.round(hT*100)
  $('failMsg').innerHTML=(pct>=80?'거의 다 왔어요! ':'')+'요정이 별까지 '+pct+'% 올라갔어요.<br>조금만 더 빨리 톡톡톡 눌러 주세요!'
- step=Math.min(.065,step*1.08) // a little easier on every retry
+ step=Math.min(.08,step*1.08) // a little easier on every retry
  chime(E5,0,.1);chime(C5,.18,.1);chime(G5/2,.36,.1)
 }
-function showEnd(){phase='end';$('end').hidden=false;$('endBottom').hidden=false}
+function showEnd(){phase='end';$('win').hidden=true;$('end').hidden=false;$('endBottom').hidden=false}
 
 function update(dt,time){
  rot+=dt*(phase==='fin'?.9:phase==='end'?.35:.22)
@@ -405,7 +409,7 @@ function update(dt,time){
  if(Math.random()<dt*(6+flapK*30))dust(1,18)
  if(phase==='fin'||phase==='end'){
   finT+=dt
-  if(phase==='fin'&&finT>1.6)showEnd()
+  if(phase==='fin'&&finT>2)showEnd()
   fwT-=dt
   if(finT>1.1&&fwT<=0){
    const n=finT<9?pick([1,2,2,3]):1
