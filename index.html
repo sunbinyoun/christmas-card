@@ -7,8 +7,8 @@
 <meta name="claude:search" content="A tap-fast Christmas card game. Tap quickly to lift a baby fairy scattering gold dust up a light-sculpture tree; reach the star within 5 seconds to ignite the luminarie and fireworks behind a Merry Christmas message.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sunbinyoun.github.io/christmas-card/">
-<meta property="og:title" content="Merry Christmas 🎄 윤선빈이 만든 크리스마스 카드">
-<meta property="og:description" content="올 한 해 고마웠어요. 따뜻하고 행복한 성탄 보내세요. 아기 요정을 5초 안에 별까지 올려 주세요! - 윤선빈 드림">
+<meta property="og:title" content="Merry Christmas 🎄 윤선빈 드림">
+<meta property="og:description" content="한 해를 마무리하는 크리스마스 시즌이네요. 감사를 전하고자 크리스마스 카드를 만들어 봤습니다. 즐겁고 행복한 크리스마스 되시기 바랍니다. - 윤선빈 드림">
 <meta property="og:image" content="https://sunbinyoun.github.io/christmas-card/og.png">
 <meta property="og:image:width" content="1040">
 <meta property="og:image:height" content="1040">
@@ -324,7 +324,7 @@ function fairyTarget(time){
  const s=1-hD,ang=PI*.78+hD*2.5*TAU,r=t.half*(.04+.96*s)+22*sc
  return [t.cx+r*cos(ang),t.top+s*t.h+sin(ang)*r*.18-30*sc]
 }
-const FSC=()=>Math.min(W,H)/400*1.55
+const FSC=()=>geo().h/5/70 // whole fairy, wings included, is about 1/5 of the tree
 // local fairy coords (facing right) -> screen
 function fw(lx,ly){const sc=FSC();return [fx+fdir*lx*sc,fy+bobY+ly*sc]}
 function wandTip(){return fw(20,-6)}
@@ -339,7 +339,7 @@ function wingShape(cx,cy,rx,ry,rot,a){
 }
 function drawWings(open,a){
  // hinge at the shoulder blades; open 0..1 sweeps the wings back and forth
- c.save();c.translate(-3,4);c.rotate(-.25+open*.55);c.scale(.55+.45*open,1);c.translate(3,-4)
+ c.save();c.translate(-3,4);c.rotate(-.35+open*.75);c.scale(.4+.6*open,1);c.translate(3,-4)
  wingShape(-18,-16,15,31,-.55,a);wingShape(-16,13,10,17,-1.25,a*.95)
  c.restore()
 }
@@ -475,7 +475,7 @@ function update(dt,time){
  if(Math.abs(tx-fx)>1.5)fdirT=tx>fx?1:-1
  fdir+=(fdirT-fdir)*Math.min(1,dt*10);if(Math.abs(fdir)<.15)fdir=fdirT*.15
  fx+=(tx-fx)*k;fy+=(ty-fy)*k
- flapPh+=dt*(10+flapK*26)
+ flapPh+=dt*(14+flapK*30)
  const sNow=sin(flapPh);if(lastSin>=0&&sNow<0)wingDust(flapK>.3?2:1);lastSin=sNow
  if(phase==='fin'||phase==='end'){
   finT+=dt
