@@ -38,6 +38,7 @@ h1{margin:0;font-weight:400;line-height:1.1;background:linear-gradient(180deg,#f
 #end h1{font:clamp(44px,12.5vw,62px)/1.2 "Great Vibes",cursive;padding:0 .1em}
 .panel p{margin:0 auto 6px;max-width:22em;font-size:clamp(15px,4.2vw,16.5px);text-shadow:0 1px 10px #000}
 .rec{font-size:14px!important;color:var(--gold);letter-spacing:.04em;margin:2px auto 8px!important}
+.music{font-size:13px!important;color:#f6efe2aa;margin-top:14px!important;letter-spacing:.04em}
 .sign{font-weight:700;color:var(--gold);margin-top:14px!important;letter-spacing:.08em}
 button.big{font:700 17px "Nanum Myeongjo",serif;color:#fff8e6;background:linear-gradient(180deg,#f3d28a33,#f3d28a14);border:1px solid #f3d28a99;border-radius:99px;padding:13px 40px;min-height:50px;cursor:pointer;margin-top:22px;box-shadow:0 0 24px #f3d28a33,inset 0 0 12px #f3d28a22;letter-spacing:.1em;backdrop-filter:blur(4px)}
 button.big:active{transform:scale(.97)}
@@ -68,6 +69,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 <p>화면을 빠르게 톡톡 두드리면<br>아기 요정이 금가루를 뿌리며 날아올라요.</p>
 <p>7초 안에 꼭대기 별에 닿으면<br>트리에 불이 켜지고 불꽃놀이가 시작돼요.</p>
 <button id="go" class="big" type="button">시작하기</button>
+<p class="music" id="musicHint">♪ 화면을 톡 누르면 캐럴이 흘러요</p>
 </section>
 <section id="fail" class="panel" hidden>
 <h1>아쉬워요!</h1>
@@ -80,7 +82,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 <p>올 한 해 함께해서 즐거웠어요.<br>따뜻하고 반짝이는 성탄 보내세요.</p>
 <p class="sign" id="sign">윤선빈 올림</p>
 </section>
-<div id="endBottom" hidden><small>하늘을 톡 누르면 불꽃이 터져요</small><button id="again" class="big" type="button">다시 보기</button></div>
+<div id="endBottom" hidden><small>하늘을 톡 누르면 불꽃이 터져요</small><button id="again" class="big" type="button">게임 다시 하기</button></div>
 </main>
 <script>
 {
@@ -183,7 +185,7 @@ function bass(f,t){
 }
 function startBgm(){
  if(!ac||bgmTimer)return
- bgmT=ac.currentTime+1.2;bgmI=0;bgmBeat=0
+ bgmT=ac.currentTime+.3;bgmI=0;bgmBeat=0
  bgmTimer=setInterval(()=>{
   while(bgmT<ac.currentTime+.6){
    const [f,d]=SONG[bgmI]
@@ -512,7 +514,7 @@ function setHud(){
 function reset(){hT=0;hD=0;hV=0;beams=[];tapN=0;tLeft=LIMIT;started=false;parts=[];rockets=[];ripples=[];finT=0;fwT=0;failT=0}
 function hidePanels(){for(const id of ['intro','end','endBottom','fail','win'])$(id).hidden=true}
 function startGame(){
- audio();stopBgm();reset();phase='play';nextPose(true);setHud();hidePanels()
+ audio();startBgm();reset();phase='play';nextPose(true);setHud();hidePanels()
  $('hud').hidden=false;$('tapHint').hidden=false
 }
 $('go').onclick=e=>{e.stopPropagation();startGame()}
@@ -522,13 +524,15 @@ function tap(x,y){
  ripples.push({x,y,life:1})
  if(phase==='play'){
   audio()
-  if(!started){started=true;$('tapHint').hidden=true}
+  if(!started){started=true;stopBgm();$('tapHint').hidden=true}
   chime(NOTES[tapN%NOTES.length],0,.12);tapN++
   hT=Math.min(1,hT+step);hV+=step*7;flapK=1;squash=1;dust(5,40);wingDust(2)
   beams.push({x,y,life:1});const [bx,by]=fw(0,22);ripples.push({x:bx,y:by,life:.8})
   if(navigator.vibrate)try{navigator.vibrate(8)}catch(e){}
   setHud()
   if(hT>=1)win()
+ }else if(phase==='intro'){
+  audio();startBgm();$('musicHint').hidden=true
  }else if(phase==='end'){
   audio()
   if(y<G-H*.1)explode({x,y,col:pick(FW),col2:pick(FW)})
@@ -546,6 +550,7 @@ function win(){
  chime(G5,.05,.18);[C5,E5,G5,C5*2,E5*2].forEach((f,i)=>chime(f,.3+i*.12,.1))
 }
 function fail(){
+ setTimeout(()=>{if(phase==='fail')startBgm()},900)
  phase='fail';failT=0;nextPose(true);$('hud').hidden=true
  const pct=Math.round(hT*100)
  $('failMsg').innerHTML=(pct>=80?'거의 다 왔어요! ':'')+'요정이 별까지 '+pct+'% 올라갔어요.<br>조금만 더 빨리 톡톡톡 눌러 주세요!'
