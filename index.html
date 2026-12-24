@@ -129,8 +129,8 @@ for(let k=0;k<3;k++)for(let i=0;i<230;i++){
 }
 TREE.sort((a,b)=>b.s-a.s) // bottom first, the order the tree fills
 
-let phase='intro',hT=0,hD=0,tapN=0,tLeft=LIMIT,started=false,step=.06,failT=0,parts=[],rockets=[],ripples=[],finT=0,fwT=0,rot=0
-let fx=0,fy=0,fdir=1,fdirT=1,flapK=0
+let phase='intro',hT=0,hD=0,tapN=0,tLeft=LIMIT,started=false,step=.07,failT=0,parts=[],rockets=[],ripples=[],finT=0,fwT=0,rot=0
+let fx=0,fy=0,fdir=1,fdirT=1,flapK=0,hV=0,flapPh=0,lastSin=0,bobY=0,squash=0,beams=[]
 // ---------- sound ----------
 let ac=null,muted=false,bus=null,noiseBuf=null
 function audio(){
@@ -164,6 +164,33 @@ function boom(vol=.3){
  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+1.1)
  s.connect(f);f.connect(g);g.connect(ac.destination);s.start(t)
 }
+// soft music box after the game: "We Wish You a Merry Christmas" (traditional, public domain)
+const nD=293.66,nE=329.63,nFs=369.99,nG=392,nA=440,nB=493.88,nC=523.25
+const SONG=[[nD,1],[nG,1],[nG,.5],[nA,.5],[nG,.5],[nFs,.5],[nE,1],[nE,1],[nE,1],[nA,1],[nA,.5],[nB,.5],[nA,.5],[nG,.5],[nFs,1],[nD,1],[nD,1],[nB,1],[nB,.5],[nC,.5],[nB,.5],[nA,.5],[nG,1],[nE,1],[nD,.5],[nD,.5],[nE,1],[nA,1],[nFs,1],[nG,2]]
+const BASS=[98,130.81,110,146.83,123.47,130.81,146.83,98] // one root per bar
+const BEAT=.42
+let bgmTimer=null,bgmT=0,bgmI=0,bgmBeat=0
+function bass(f,t){
+ if(!ac||muted)return
+ const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+BEAT*2.8)
+ o.connect(g);g.connect(bus);o.start(t);o.stop(t+BEAT*3)
+}
+function startBgm(){
+ if(!ac||bgmTimer)return
+ bgmT=ac.currentTime+1.2;bgmI=0;bgmBeat=0
+ bgmTimer=setInterval(()=>{
+  while(bgmT<ac.currentTime+.6){
+   const [f,d]=SONG[bgmI]
+   chime(f*2,bgmT-ac.currentTime,.045)
+   // bars start after the one-beat pickup
+   if(bgmBeat>=1&&(bgmBeat-1)%3===0)bass(BASS[((bgmBeat-1)/3)%8],bgmT)
+   bgmT+=d*BEAT;bgmBeat+=d;bgmI++
+   if(bgmI>=SONG.length){bgmI=0;bgmBeat=0;bgmT+=BEAT*3} // one bar of rest, then again
+  }
+ },120)
+}
+function stopBgm(){clearInterval(bgmTimer);bgmTimer=null}
 $('snd').onclick=e=>{e.stopPropagation();muted=!muted;$('snd').textContent=muted?'소리 끔':'소리 켬';if(!muted){audio();chime(E5)}}
 
 // ---------- scene ----------
@@ -241,6 +268,12 @@ function drawFront(time,dt){
   dot(b.x*W+sin(time*.3+b.p)*20,b.y*H,b.r,b.col,.09+.05*sin(time+b.p))
  }
  for(const r of ripples){const a=r.life;c.globalAlpha=a*.6;c.strokeStyle='#ffe9b8';c.lineWidth=1.5;c.beginPath();c.arc(r.x,r.y,(1-a)*60+6,0,TAU);c.stroke()}
+ for(const b of beams){
+  const [tx,ty]=fw(0,18),gr=c.createLinearGradient(b.x,b.y,tx,ty)
+  gr.addColorStop(0,'#ffd98a00');gr.addColorStop(1,'#fff3d6')
+  c.globalAlpha=b.life*.8;c.strokeStyle=gr;c.lineWidth=3*b.life+1;c.beginPath();c.moveTo(b.x,b.y);c.lineTo(tx,ty);c.stroke()
+  dot(b.x,b.y,18*b.life,'#ffd98a',b.life*.8)
+ }
  for(const r of rockets){dot(r.x,r.y,9,'#ffe2a8',1)}
  for(const p of parts){
   let a=clamp(p.life/p.max*1.3,0,1)
@@ -286,54 +319,79 @@ function fairyTarget(time){
  const s=1-hD,ang=PI*.78+hD*2.5*TAU,r=t.half*(.04+.96*s)+22*sc
  return [t.cx+r*cos(ang),t.top+s*t.h+sin(ang)*r*.18-30*sc]
 }
-function wandTip(){const sc=Math.min(W,H)/400*1.35;return [fx+fdir*19*sc,fy-11*sc]}
-function wing(x,y,rx,ry,rot,fl,a){
- c.save();c.translate(-3,-2);c.scale(fl,1);c.translate(3,2)
- c.translate(x,y);c.rotate(rot)
- const g=c.createRadialGradient(0,0,0,0,0,ry)
- g.addColorStop(0,'rgba(255,255,255,'+a+')');g.addColorStop(.7,'rgba(190,225,255,'+a*.6+')');g.addColorStop(1,'rgba(170,210,255,0)')
+const FSC=()=>Math.min(W,H)/400*1.55
+// local fairy coords (facing right) -> screen
+function fw(lx,ly){const sc=FSC();return [fx+fdir*lx*sc,fy+bobY+ly*sc]}
+function wandTip(){return fw(20,-6)}
+function wingShape(cx,cy,rx,ry,rot,a){
+ c.save();c.translate(cx,cy);c.rotate(rot)
+ const g=c.createRadialGradient(0,ry*.3,0,0,0,ry)
+ g.addColorStop(0,'rgba(255,255,255,'+a+')');g.addColorStop(.55,'rgba(205,236,255,'+a*.7+')');g.addColorStop(1,'rgba(255,220,160,'+a*.25+')')
  c.fillStyle=g;c.beginPath();c.ellipse(0,0,rx,ry,0,0,TAU);c.fill()
- c.strokeStyle='rgba(255,255,255,'+a*.7+')';c.lineWidth=.8;c.stroke()
+ c.strokeStyle='rgba(255,226,160,'+a+')';c.lineWidth=1.2;c.stroke()
+ c.strokeStyle='rgba(255,255,255,'+a*.35+')';c.beginPath();c.moveTo(0,ry*.85);c.lineTo(0,-ry*.7);c.stroke()
+ c.restore()
+}
+function drawWings(open,a){
+ // hinge at the shoulder blades; open 0..1 sweeps the wings back and forth
+ c.save();c.translate(-3,4);c.rotate(-.25+open*.55);c.scale(.55+.45*open,1);c.translate(3,-4)
+ wingShape(-18,-16,15,31,-.55,a);wingShape(-16,13,10,17,-1.25,a*.95)
  c.restore()
 }
 function drawFairy(time){
- const sc=Math.min(W,H)/400*1.35,bob=sin(time*3.2)*3*sc
- const flap=.45+.55*Math.abs(sin(time*(9+flapK*20)))
- c.save();c.translate(fx,fy+bob);c.scale(fdir*sc,sc)
+ const sc=FSC(),open=.5+.5*sin(flapPh)
+ bobY=sin(time*3.2)*3*sc
+ const sq=squash // stretch upward right after a tap
+ c.save();c.translate(fx,fy+bobY);c.scale(fdir*sc*(1-sq*.12),sc*(1+sq*.16))
  c.globalCompositeOperation='lighter'
- dot(0,0,48,'#ffe2a0',.35+.25*flapK);dot(0,-4,20,'#fff3d6',.25)
- wing(-9,-15,8,16,-.55,flap,.55);wing(-8,-1,6,10,-1.15,flap,.45)
+ dot(0,0,58,'#ffe2a0',.32+.3*flapK);dot(0,-8,26,'#fff3d6',.22)
+ // far wings (other side), then near wings
+ c.save();c.translate(5,-2);drawWings(1-open*.8,.45);c.restore()
+ drawWings(open,.85)
  c.globalCompositeOperation='source-over';c.globalAlpha=1
- // dress
- const dg=c.createLinearGradient(0,0,0,20);dg.addColorStop(0,'#ffe0ef');dg.addColorStop(1,'#ff9fca')
- c.fillStyle=dg;c.beginPath();c.moveTo(-3,1);c.quadraticCurveTo(-6,10,-11,19)
- for(let i=0;i<4;i++)c.quadraticCurveTo(-11+i*5.5+2.75,23,-11+(i+1)*5.5,19)
- c.quadraticCurveTo(6,10,3,1);c.closePath();c.fill()
- c.fillStyle='#fff6c8';for(const [dx,dy] of [[-4,12],[3,15],[0,8],[6,18],[-7,17]]){c.beginPath();c.arc(dx,dy,.9,0,TAU);c.fill()}
- // legs and feet
- c.fillStyle='#ffe3d3';c.beginPath();c.arc(-3,23.5,2,0,TAU);c.arc(3.5,23,2,0,TAU);c.fill()
- // arm and wand
- c.strokeStyle='#ffe3d3';c.lineWidth=2.6;c.lineCap='round';c.beginPath();c.moveTo(2,5);c.lineTo(10,1);c.stroke()
- c.strokeStyle='#f3d28a';c.lineWidth=1.4;c.beginPath();c.moveTo(10,1.5);c.lineTo(17,-8);c.stroke()
- // head: hair, face, bangs
- c.fillStyle='#e7a2cf';c.beginPath();c.arc(-1.5,-9,10.5,0,TAU);c.fill()
- c.beginPath();c.arc(-9,-4,4,0,TAU);c.fill()
- c.fillStyle='#ffe8da';c.beginPath();c.arc(1.5,-7.5,8.4,0,TAU);c.fill()
- c.fillStyle='#e7a2cf';c.beginPath();c.moveTo(-7,-9);c.quadraticCurveTo(0,-20,10,-10);c.quadraticCurveTo(5,-13,2,-10.5);c.quadraticCurveTo(-2,-13,-7,-9);c.fill()
- // tiny star clip
+ // tiny body: dress, feet
+ const dg=c.createLinearGradient(0,4,0,20);dg.addColorStop(0,'#ffe3f0');dg.addColorStop(1,'#ff9fca')
+ c.fillStyle=dg;c.beginPath();c.moveTo(-3,4);c.quadraticCurveTo(-5,11,-9,18)
+ for(let i=0;i<3;i++)c.quadraticCurveTo(-9+i*6+3,21.5,-9+(i+1)*6,18)
+ c.quadraticCurveTo(5,11,3,4);c.closePath();c.fill()
+ c.fillStyle='#fff6c8';for(const [dx,dy] of [[-3,11],[2,14],[5,17],[-6,16]]){c.beginPath();c.arc(dx,dy,.8,0,TAU);c.fill()}
+ c.fillStyle='#ffe3d3';c.beginPath();c.arc(-2.5,21.5,1.8,0,TAU);c.arc(2.8,21,1.8,0,TAU);c.fill()
+ // arm up with the wand
+ c.strokeStyle='#ffe3d3';c.lineWidth=2.6;c.lineCap='round';c.beginPath();c.moveTo(2,7);c.lineTo(11,3);c.stroke()
+ c.strokeStyle='#f3d28a';c.lineWidth=1.5;c.beginPath();c.moveTo(11,3.5);c.lineTo(19,-5);c.stroke()
+ // big head
+ c.fillStyle='#e7a2cf'
+ c.beginPath();c.arc(-1,-13,15.5,0,TAU);c.fill()
+ c.beginPath();c.arc(-12,-5,5.5,0,TAU);c.fill() // side tuft
+ c.beginPath();c.arc(-6,-27,5,0,TAU);c.fill()     // little top bun
+ c.fillStyle='#ffe9dc';c.beginPath();c.ellipse(2.5,-10,12.5,12,0,0,TAU);c.fill()
+ c.fillStyle='#e7a2cf';c.beginPath();c.moveTo(-10,-12);c.quadraticCurveTo(-2,-30,15,-13)
+ c.quadraticCurveTo(10,-17,6,-14);c.quadraticCurveTo(2,-19,-2,-14);c.quadraticCurveTo(-5,-17,-10,-12);c.fill()
+ // star clip
  c.fillStyle='#ffd86b';c.beginPath()
- for(let i=0;i<10;i++){const r=i%2?1.4:3.4,a=-PI/2+i*PI/5;c.lineTo(-6+r*cos(a),-15+r*sin(a))}
+ for(let i=0;i<10;i++){const r=i%2?1.6:3.8,a=-PI/2+i*PI/5;c.lineTo(-8+r*cos(a),-21+r*sin(a))}
  c.fill()
- // happy closed eyes, cheeks, smile
- c.strokeStyle='#6b4148';c.lineWidth=1.2;c.lineCap='round'
- c.beginPath();c.arc(-.5,-7,1.7,PI*1.15,PI*1.85);c.stroke()
- c.beginPath();c.arc(5.2,-7,1.7,PI*1.15,PI*1.85);c.stroke()
- c.fillStyle='rgba(255,130,160,.55)';c.beginPath();c.arc(-2.5,-4,1.9,0,TAU);c.arc(7.4,-4,1.9,0,TAU);c.fill()
- c.beginPath();c.arc(2.4,-4.2,1.4,PI*.15,PI*.85);c.stroke()
- // wand star glows
+ // big shiny eyes (blink now and then)
+ const blink=(time%3.7)<.12
+ c.fillStyle='#4a2c3a';c.strokeStyle='#4a2c3a';c.lineWidth=1.3;c.lineCap='round'
+ for(const ex of [-1.5,7.5]){
+  if(blink){c.beginPath();c.moveTo(ex-2.2,-9);c.lineTo(ex+2.2,-9);c.stroke();continue}
+  c.beginPath();c.ellipse(ex,-9,2.4,3.3,0,0,TAU);c.fill()
+  c.fillStyle='#fff';c.beginPath();c.arc(ex+.8,-10.3,1.1,0,TAU);c.arc(ex-.8,-7.6,.5,0,TAU);c.fill();c.fillStyle='#4a2c3a'
+ }
+ c.fillStyle='rgba(255,130,160,.5)';c.beginPath();c.ellipse(-4,-4.5,2.4,1.5,0,0,TAU);c.ellipse(10.5,-4.5,2.4,1.5,0,0,TAU);c.fill()
+ c.beginPath();c.arc(3,-4.6,1.6,PI*.15,PI*.85);c.stroke()
+ // wand star
  c.globalCompositeOperation='lighter'
- dot(17,-9,14,'#ffd98a',.8);dot(17,-9,5,'#ffffff',1)
+ dot(19,-6,15,'#ffd98a',.8);dot(19,-6,5,'#ffffff',1)
  c.restore();c.globalCompositeOperation='source-over';c.globalAlpha=1
+}
+// gold dust shaken off the wing tips on every downstroke
+function wingDust(n){
+ for(const [lx,ly] of [[-32,-38],[-28,-6],[-26,22]]){
+  const [x,y]=fw(lx,ly)
+  for(let i=0;i<n;i++)parts.push({x:x+rnd(-4,4),y:y+rnd(-4,4),vx:rnd(-25,25)-fdir*15,vy:rnd(10,45),life:rnd(.8,1.5),max:1.5,col:pick(DUST),r:rnd(1.5,3.4),glit:true,g:40})
+ }
 }
 function dust(n,sp){
  const [x,y]=wandTip()
@@ -346,10 +404,10 @@ function setHud(){
  $('timer').textContent=Math.max(0,tLeft).toFixed(1)
  $('timer').classList.toggle('hurry',started&&tLeft<1.5)
 }
-function reset(){hT=0;hD=0;tapN=0;tLeft=LIMIT;started=false;parts=[];rockets=[];ripples=[];finT=0;fwT=0;failT=0}
+function reset(){hT=0;hD=0;hV=0;beams=[];tapN=0;tLeft=LIMIT;started=false;parts=[];rockets=[];ripples=[];finT=0;fwT=0;failT=0}
 function hidePanels(){for(const id of ['intro','end','endBottom','fail','win'])$(id).hidden=true}
 function startGame(){
- audio();reset();phase='play';setHud();hidePanels()
+ audio();stopBgm();reset();phase='play';setHud();hidePanels()
  $('hud').hidden=false;$('tapHint').hidden=false
 }
 $('go').onclick=e=>{e.stopPropagation();startGame()}
@@ -361,7 +419,9 @@ function tap(x,y){
   audio()
   if(!started){started=true;$('tapHint').hidden=true}
   chime(NOTES[tapN%NOTES.length],0,.12);tapN++
-  hT=Math.min(1,hT+step);flapK=1;dust(7,40)
+  hT=Math.min(1,hT+step);hV+=step*7;flapK=1;squash=1;dust(5,40);wingDust(2)
+  beams.push({x,y,life:1});const [bx,by]=fw(0,22);ripples.push({x:bx,y:by,life:.8})
+  if(navigator.vibrate)try{navigator.vibrate(8)}catch(e){}
   setHud()
   if(hT>=1)win()
  }else if(phase==='end'){
@@ -384,10 +444,10 @@ function fail(){
  phase='fail';failT=0;$('hud').hidden=true
  const pct=Math.round(hT*100)
  $('failMsg').innerHTML=(pct>=80?'거의 다 왔어요! ':'')+'요정이 별까지 '+pct+'% 올라갔어요.<br>조금만 더 빨리 톡톡톡 눌러 주세요!'
- step=Math.min(.08,step*1.08) // a little easier on every retry
+ step=Math.min(.09,step*1.08) // a little easier on every retry
  chime(E5,0,.1);chime(C5,.18,.1);chime(G5/2,.36,.1)
 }
-function showEnd(){phase='end';$('win').hidden=true;$('end').hidden=false;$('endBottom').hidden=false}
+function showEnd(){phase='end';startBgm();$('win').hidden=true;$('end').hidden=false;$('endBottom').hidden=false}
 
 function update(dt,time){
  rot+=dt*(phase==='fin'?.9:phase==='end'?.35:.22)
@@ -399,14 +459,19 @@ function update(dt,time){
   hT=Math.max(0,hT-dt*.3);failT+=dt
   if(failT>.8&&$('fail').hidden)$('fail').hidden=false
  }
- hD+=(hT-hD)*Math.min(1,dt*8)
+ // springy climb: each tap kicks her up, she settles onto the target
+ const sk=Math.min(dt,.033);hV+=((hT-hD)*170-hV*16)*sk;hD=clamp(hD+hV*sk,-.02,1.02)
+ squash=Math.max(0,squash-dt*5)
+ for(const b of beams)b.life-=dt*4
+ beams=beams.filter(b=>b.life>0)
  flapK=Math.max(0,flapK-dt*2.5)
  // fairy follows her path; faces the way she moves
- const [tx,ty]=fairyTarget(time),k=Math.min(1,dt*(phase==='fin'?4:9))
+ const [tx,ty]=fairyTarget(time),k=Math.min(1,dt*(phase==='fin'?4:18))
  if(Math.abs(tx-fx)>1.5)fdirT=tx>fx?1:-1
  fdir+=(fdirT-fdir)*Math.min(1,dt*10);if(Math.abs(fdir)<.15)fdir=fdirT*.15
  fx+=(tx-fx)*k;fy+=(ty-fy)*k
- if(Math.random()<dt*(6+flapK*30))dust(1,18)
+ flapPh+=dt*(10+flapK*26)
+ const sNow=sin(flapPh);if(lastSin>=0&&sNow<0)wingDust(flapK>.3?2:1);lastSin=sNow
  if(phase==='fin'||phase==='end'){
   finT+=dt
   if(phase==='fin'&&finT>2)showEnd()
