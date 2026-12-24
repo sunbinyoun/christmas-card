@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>아기 요정의 점등식 · Merry Christmas</title>
-<meta name="claude:search" content="A tap-fast Christmas card game. Tap quickly to lift a baby fairy scattering gold dust up a light-sculpture tree; reach the star within 5 seconds to ignite the luminarie and fireworks behind a Merry Christmas message.">
+<meta name="claude:search" content="A tap-fast Christmas card game. Tap quickly to lift a fairy scattering gold dust up a light-sculpture tree; reach the star within 7 seconds to ignite the luminarie and fireworks behind a Merry Christmas message.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sunbinyoun.github.io/christmas-card/">
-<meta property="og:title" content="Merry Christmas 🎄 윤선빈 드림">
-<meta property="og:description" content="한 해를 마무리하는 크리스마스 시즌이네요. 감사를 전하고자 크리스마스 카드를 만들어 봤습니다. 즐겁고 행복한 크리스마스 되시기 바랍니다. - 윤선빈 드림">
-<meta property="og:image" content="https://sunbinyoun.github.io/christmas-card/og.png">
+<meta property="og:title" content="Merry Christmas 🎄">
+<meta property="og:description" content="안녕하세요 윤선빈입니다. 한 해 마무리하는 크리스마스 시즌이네요. 즐겁고 행복한 크리스마스 되시기 바랍니다. ^^ 감사를 전하고자 크리스마스 카드를 만들어봤습니다.">
+<meta property="og:image" content="https://sunbinyoun.github.io/christmas-card/og.png?v=2">
 <meta property="og:image:width" content="1040">
 <meta property="og:image:height" content="1040">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -61,12 +61,12 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 <canvas id="cv" aria-label="화면을 빠르게 두드려 아기 요정을 트리 꼭대기로 올리는 카드"></canvas>
 <div id="hud" hidden><div id="timer">5.0</div><div id="bar"><div id="fill"></div></div><button id="snd" type="button">소리 켬</button></div>
 <div id="win" hidden>성공!</div>
-<div id="tapHint" hidden>준비되면 톡! 첫 탭부터 5초예요</div>
+<div id="tapHint" hidden>준비되면 톡! 첫 탭부터 7초예요</div>
 <section id="intro" class="panel">
 <p class="from" id="fromLine">크리스마스 카드가 도착했어요</p>
 <h1>아기 요정의 점등식</h1>
 <p>화면을 빠르게 톡톡 두드리면<br>아기 요정이 금가루를 뿌리며 날아올라요.</p>
-<p>5초 안에 꼭대기 별에 닿으면<br>트리에 불이 켜지고 불꽃놀이가 시작돼요.</p>
+<p>7초 안에 꼭대기 별에 닿으면<br>트리에 불이 켜지고 불꽃놀이가 시작돼요.</p>
 <button id="go" class="big" type="button">시작하기</button>
 </section>
 <section id="fail" class="panel" hidden>
@@ -115,7 +115,7 @@ function sprite(col){
 }
 function dot(x,y,r,col,a){if(a<=0)return;c.globalAlpha=Math.min(1,a);c.drawImage(sprite(col),x-r,y-r,r*2,r*2)}
 
-const LIMIT=5,DECAY=.04
+const LIMIT=7,DECAY=.04
 const DUST=['#ffd98a','#fff3d6','#ffe9b8','#ffc96b','#ffffff']
 const WARM=['#ffd98a','#ffe9b8','#fff3d6','#ffc96b']
 const ACCENT=['#ff6b7a','#7fe3a8','#79b8ff','#ff9bd2','#c6a6ff']
@@ -134,7 +134,7 @@ for(let k=0;k<3;k++)for(let i=0;i<230;i++){
 }
 TREE.sort((a,b)=>b.s-a.s) // bottom first, the order the tree fills
 
-let phase='intro',hT=0,hD=0,tapN=0,tLeft=LIMIT,started=false,step=.07,failT=0,parts=[],rockets=[],ripples=[],finT=0,fwT=0,rot=0
+let phase='intro',hT=0,hD=0,tapN=0,tLeft=LIMIT,started=false,step=.055,failT=0,parts=[],rockets=[],ripples=[],finT=0,fwT=0,rot=0
 let fx=0,fy=0,fdir=1,fdirT=1,flapK=0,hV=0,flapPh=0,lastSin=0,bobY=0,squash=0,beams=[]
 // ---------- sound ----------
 let ac=null,muted=false,bus=null,noiseBuf=null
@@ -313,94 +313,194 @@ function launch(){rockets.push({x:rnd(W*.12,W*.88),y:G,ty:rnd(H*.06,H*.3),vy:-H*
 function sparkle(x,y,n,cols,sp){for(let i=0;i<n;i++){const a=rnd(0,TAU),v=rnd(20,sp);parts.push({x,y,vx:cos(a)*v,vy:sin(a)*v,life:rnd(.4,.9),max:.9,col:pick(cols),r:rnd(2,4),g:40})}}
 
 // ---------- fairy ----------
+// an original fairy: honey-blonde hair with a flower crown, pointed ears, a sky-blue petal dress and big
+// iridescent wings. Arms, legs and face are posed separately so she can wave, make a heart, wink and so on.
 function starPos(){const t=geo();return [t.cx,t.top-t.h*.03]}
-function fairyTarget(time){
- const t=geo(),sc=Math.min(W,H)/400
- if(phase==='fin'||phase==='end'){
-  const [sx,sy]=starPos(),a=time*.9
-  return [sx+cos(a)*46*sc,sy+14*sc+sin(a)*14*sc]
+let fz=1.6,tz=1.6,wx=0,wy=0,pose=null,poseT=0,seqI=0,blinkT=2,blinkOn=0,hearts=[],tilt=0
+const ARM={rest:[[.45,-.25],[.45,-.25]],wave:[[2.5,.4],[.45,-.25]],heart:[[.9,-2.2],[.9,-2.2]],hips:[[.95,-1.95],[.95,-1.95]],
+ cross:[[.3,-2.05],[.3,-2.05]],surprise:[[2,.9],[2,.9]]}
+let armR=[.45,-.25],armL=[.45,-.25],legX=0
+const SEQ={
+ intro:[{arms:'wave',face:'smile',dur:2.6},{arms:'heart',face:'happy',dur:2.4},{arms:'rest',face:'kiss',close:1,dur:3.8},{arms:'hips',legs:1,face:'wink',dur:2.6}],
+ play:[{arms:'wave',face:'smile',dur:1.3},{arms:'heart',face:'happy',dur:1.3}],
+ fail:[{arms:'surprise',face:'surprise',dur:9}],
+ fin:[{arms:'heart',face:'happy',dur:9}],
+ end:[{arms:'hips',legs:1,face:'wink',dur:2.8},{arms:'cross',legs:1,face:'smile',dur:2.8},{arms:'surprise',face:'surprise',dur:2.2},
+  {arms:'wave',face:'wink',dur:2.4},{arms:'heart',face:'happy',dur:2.6},{arms:'rest',face:'kiss',close:1,dur:3.8}]
+}
+const FSC=()=>geo().h/5/74*fz // at fz=1 the whole fairy, wings included, is about 1/5 of the tree
+function fw(lx,ly){const sc=FSC();return [fx+lx*sc,fy+bobY+ly*sc]}
+function wandTip(){return fw(0,8)}
+function setPose(p){
+ pose=p;poseT=p.dur
+ if(phase==='intro'||phase==='end'){
+  if(p.close){tz=8.5;wx=W/2;wy=H*.68}
+  else{tz=rnd(1.3,2.1);wx=rnd(W*.25,W*.75);wy=rnd(H*.52,H*.76)}
  }
- // spiral up around the tree as she climbs
- const s=1-hD,ang=PI*.78+hD*2.5*TAU,r=t.half*(.04+.96*s)+22*sc
- return [t.cx+r*cos(ang),t.top+s*t.h+sin(ang)*r*.18-30*sc]
+ if(p.face==='kiss'||p.arms==='heart')heartPop(3)
 }
-const FSC=()=>geo().h/5/70 // whole fairy, wings included, is about 1/5 of the tree
-// local fairy coords (facing right) -> screen
-function fw(lx,ly){const sc=FSC();return [fx+fdir*lx*sc,fy+bobY+ly*sc]}
-function wandTip(){return fw(20,-6)}
-function wingShape(cx,cy,rx,ry,rot,a){
+function nextPose(reset){
+ const s=SEQ[phase==='play'||phase==='fail'||phase==='fin'?phase:phase==='end'?'end':'intro']
+ if(reset)seqI=0
+ setPose(s[seqI++%s.length])
+}
+function heartPop(n){
+ const [x,y]=pose&&pose.face==='kiss'?fw(0,-6):fw(0,4)
+ for(let i=0;i<n;i++){const sd=Math.random()<.5?-1:1
+  hearts.push({x:x+sd*rnd(4,10)*Math.min(3,fz),y,vx:sd*rnd(50,110)*Math.min(2.5,fz/2+.5),vy:-rnd(20,50),life:1.6,s:rnd(.7,1.2)*Math.min(3,fz)})}
+}
+function heartPath(x,y,s){
+ c.beginPath();c.moveTo(x,y+3*s);c.bezierCurveTo(x-6*s,y-1*s,x-3*s,y-6*s,x,y-3*s);c.bezierCurveTo(x+3*s,y-6*s,x+6*s,y-1*s,x,y+3*s)
+}
+function wingShape(cx,cy,rx,ry,rot,a,hue){
  c.save();c.translate(cx,cy);c.rotate(rot)
- const g=c.createRadialGradient(0,ry*.3,0,0,0,ry)
- g.addColorStop(0,'rgba(255,255,255,'+a+')');g.addColorStop(.55,'rgba(205,236,255,'+a*.7+')');g.addColorStop(1,'rgba(255,220,160,'+a*.25+')')
+ const g=c.createLinearGradient(0,-ry,0,ry)
+ g.addColorStop(0,'rgba(255,255,255,'+a+')');g.addColorStop(.45,'rgba(190,235,255,'+a*.75+')');g.addColorStop(1,'rgba('+hue+','+a*.45+')')
  c.fillStyle=g;c.beginPath();c.ellipse(0,0,rx,ry,0,0,TAU);c.fill()
- c.strokeStyle='rgba(255,226,160,'+a+')';c.lineWidth=1.2;c.stroke()
- c.strokeStyle='rgba(255,255,255,'+a*.35+')';c.beginPath();c.moveTo(0,ry*.85);c.lineTo(0,-ry*.7);c.stroke()
+ c.strokeStyle='rgba(255,236,190,'+a+')';c.lineWidth=.9;c.stroke()
+ c.strokeStyle='rgba(255,255,255,'+a*.5+')';c.lineWidth=.6
+ c.beginPath();c.moveTo(0,ry*.9);c.quadraticCurveTo(rx*.3,0,0,-ry*.8);c.moveTo(0,ry*.6);c.quadraticCurveTo(-rx*.5,0,-rx*.2,-ry*.6);c.stroke()
  c.restore()
 }
-function drawWings(open,a){
- // hinge at the shoulder blades; open 0..1 sweeps the wings back and forth
- c.save();c.translate(-3,4);c.rotate(-.35+open*.75);c.scale(.4+.6*open,1);c.translate(3,-4)
- wingShape(-18,-16,15,31,-.55,a);wingShape(-16,13,10,17,-1.25,a*.95)
- c.restore()
+function drawWings(open){
+ for(const sd of [-1,1]){
+  c.save();c.scale(sd*(.3+.7*open),1)
+  wingShape(17,-15,12,22,.62,.8,'255,190,230');wingShape(13,10,7.5,12,1.05,.75,'255,214,150')
+  c.restore()
+ }
+}
+function limb(x0,y0,a1,a2,l1,l2,side){
+ const ex=x0+side*l1*sin(a1),ey=y0+l1*cos(a1),hx=ex+side*l2*sin(a1+a2),hy=ey+l2*cos(a1+a2)
+ c.beginPath();c.moveTo(x0,y0);c.lineTo(ex,ey);c.lineTo(hx,hy);c.stroke()
+ c.beginPath();c.arc(hx,hy,1.5,0,TAU);c.fill()
+}
+function eye(x,mode,time){
+ const y=-12
+ c.fillStyle='#3a2747';c.strokeStyle='#3a2747';c.lineWidth=1.2;c.lineCap='round'
+ if(mode==='closed'){c.beginPath();c.arc(x,y+1,2.4,PI*1.1,PI*1.9);c.stroke();return}
+ if(mode==='line'){c.beginPath();c.moveTo(x-2.4,y);c.lineTo(x+2.4,y);c.stroke();return}
+ const big=mode==='wide'
+ c.beginPath();c.ellipse(x,y,big?3:2.6,big?3.9:3.4,0,0,TAU);c.fill()
+ if(big){c.fillStyle='#fff';c.beginPath();c.ellipse(x,y,2.2,3,0,0,TAU);c.fill();c.fillStyle='#3a2747';c.beginPath();c.arc(x,y,1.2,0,TAU);c.fill()}
+ c.fillStyle='#7ec8ff';if(!big){c.beginPath();c.arc(x,y+1.4,1.3,0,PI);c.fill()}
+ c.fillStyle='#fff';c.beginPath();c.arc(x+.9,y-1.3,1.05,0,TAU);c.arc(x-.9,y+1,.45,0,TAU);c.fill()
+ // lashes
+ const o=x>0?1:-1;c.strokeStyle='#3a2747';c.lineWidth=.8
+ c.beginPath();c.moveTo(x+o*2.2,y-2.6);c.lineTo(x+o*3.6,y-3.6);c.moveTo(x+o*2.7,y-1.6);c.lineTo(x+o*4,y-2.1);c.stroke()
+}
+function drawFace(time){
+ const f=pose?pose.face:'smile',bl=blinkOn>0
+ let L='open',R='open'
+ if(f==='happy'||f==='kiss'){L=R='closed'}
+ else if(f==='wink'){R='closed';if(bl)L='line'}
+ else if(f==='surprise'){L=R=bl?'line':'wide'}
+ else if(bl){L=R='line'}
+ eye(-4.7,L,time);eye(4.7,R,time)
+ // brows
+ c.strokeStyle='#c99a52';c.lineWidth=.8;const by=f==='surprise'?-18.6:-17
+ c.beginPath();c.moveTo(-6.6,by+.4);c.quadraticCurveTo(-4.7,by-.8,-2.8,by+.2);c.moveTo(2.8,by+.2);c.quadraticCurveTo(4.7,by-.8,6.6,by+.4);c.stroke()
+ // cheeks
+ c.fillStyle='rgba(255,120,150,'+(f==='kiss'?.65:.45)+')';c.beginPath();c.ellipse(-7.4,-8,2.3,1.4,0,0,TAU);c.ellipse(7.4,-8,2.3,1.4,0,0,TAU);c.fill()
+ // mouth
+ c.strokeStyle='#8a3b52';c.lineWidth=.9
+ if(f==='kiss'){c.fillStyle='#ff5f86';c.beginPath();c.ellipse(.5,-6.6,1.7,1.1,0,0,TAU);c.ellipse(.5,-5.3,1.9,1.25,0,0,TAU);c.fill()
+  c.fillStyle='#ffd0dc';c.beginPath();c.ellipse(0,-6.9,.6,.35,0,0,TAU);c.fill()}
+ else if(f==='surprise'){c.fillStyle='#8a3b52';c.beginPath();c.ellipse(0,-5.6,1.4,1.9,0,0,TAU);c.fill()}
+ else if(f==='happy'){c.fillStyle='#b8405f';c.beginPath();c.arc(0,-6.6,2.4,0,PI);c.fill();c.fillStyle='#ff9bb0';c.beginPath();c.arc(0,-5.2,1.1,0,PI);c.fill()}
+ else{c.beginPath();c.arc(0,-6.8,1.9,PI*.15,PI*.85);c.stroke()}
 }
 function drawFairy(time){
- const sc=FSC(),open=.5+.5*sin(flapPh)
- bobY=sin(time*3.2)*3*sc
- const sq=squash // stretch upward right after a tap
- c.save();c.translate(fx,fy+bobY);c.scale(fdir*sc*(1-sq*.12),sc*(1+sq*.16))
+ const sc=FSC(),open=.5+.5*sin(flapPh),dance=phase==='end'||phase==='intro'
+ const beat=time/BEAT
+ bobY=(dance?-Math.abs(sin(beat*PI))*4:sin(time*3.2)*2.5)*sc
+ c.save();c.translate(fx,fy+bobY);c.rotate(tilt+(dance?.13*sin(beat*PI):0))
+ c.scale(sc*(1-squash*.12),sc*(1+squash*.16))
  c.globalCompositeOperation='lighter'
- dot(0,0,58,'#ffe2a0',.32+.3*flapK);dot(0,-8,26,'#fff3d6',.22)
- // far wings (other side), then near wings
- c.save();c.translate(5,-2);drawWings(1-open*.8,.45);c.restore()
- drawWings(open,.85)
+ dot(0,-4,48,'#ffe2a0',.28+.3*flapK);dot(0,-12,22,'#fff3d6',.18)
+ drawWings(open)
  c.globalCompositeOperation='source-over';c.globalAlpha=1
- // tiny body: dress, feet
- const dg=c.createLinearGradient(0,4,0,20);dg.addColorStop(0,'#ffe3f0');dg.addColorStop(1,'#ff9fca')
- c.fillStyle=dg;c.beginPath();c.moveTo(-3,4);c.quadraticCurveTo(-5,11,-9,18)
- for(let i=0;i<3;i++)c.quadraticCurveTo(-9+i*6+3,21.5,-9+(i+1)*6,18)
- c.quadraticCurveTo(5,11,3,4);c.closePath();c.fill()
- c.fillStyle='#fff6c8';for(const [dx,dy] of [[-3,11],[2,14],[5,17],[-6,16]]){c.beginPath();c.arc(dx,dy,.8,0,TAU);c.fill()}
- c.fillStyle='#ffe3d3';c.beginPath();c.arc(-2.5,21.5,1.8,0,TAU);c.arc(2.8,21,1.8,0,TAU);c.fill()
- // arm up with the wand
- c.strokeStyle='#ffe3d3';c.lineWidth=2.6;c.lineCap='round';c.beginPath();c.moveTo(2,7);c.lineTo(11,3);c.stroke()
- c.strokeStyle='#f3d28a';c.lineWidth=1.5;c.beginPath();c.moveTo(11,3.5);c.lineTo(19,-5);c.stroke()
- // big head
- c.fillStyle='#e7a2cf'
- c.beginPath();c.arc(-1,-13,15.5,0,TAU);c.fill()
- c.beginPath();c.arc(-12,-5,5.5,0,TAU);c.fill() // side tuft
- c.beginPath();c.arc(-6,-27,5,0,TAU);c.fill()     // little top bun
- c.fillStyle='#ffe9dc';c.beginPath();c.ellipse(2.5,-10,12.5,12,0,0,TAU);c.fill()
- c.fillStyle='#e7a2cf';c.beginPath();c.moveTo(-10,-12);c.quadraticCurveTo(-2,-30,15,-13)
- c.quadraticCurveTo(10,-17,6,-14);c.quadraticCurveTo(2,-19,-2,-14);c.quadraticCurveTo(-5,-17,-10,-12);c.fill()
- // star clip
- c.fillStyle='#ffd86b';c.beginPath()
- for(let i=0;i<10;i++){const r=i%2?1.6:3.8,a=-PI/2+i*PI/5;c.lineTo(-8+r*cos(a),-21+r*sin(a))}
- c.fill()
- // big shiny eyes (blink now and then)
- const blink=(time%3.7)<.12
- c.fillStyle='#4a2c3a';c.strokeStyle='#4a2c3a';c.lineWidth=1.3;c.lineCap='round'
- for(const ex of [-1.5,7.5]){
-  if(blink){c.beginPath();c.moveTo(ex-2.2,-9);c.lineTo(ex+2.2,-9);c.stroke();continue}
-  c.beginPath();c.ellipse(ex,-9,2.4,3.3,0,0,TAU);c.fill()
-  c.fillStyle='#fff';c.beginPath();c.arc(ex+.8,-10.3,1.1,0,TAU);c.arc(ex-.8,-7.6,.5,0,TAU);c.fill();c.fillStyle='#4a2c3a'
+ // back hair
+ const hg=c.createLinearGradient(0,-28,0,6);hg.addColorStop(0,'#ffe08a');hg.addColorStop(1,'#e9a949')
+ c.fillStyle=hg;c.beginPath();c.ellipse(0,-12,15.5,16.5,0,0,TAU);c.fill()
+ c.beginPath();c.ellipse(-11,-1,5,8,.3,0,TAU);c.ellipse(11,-1,5,8,-.3,0,TAU);c.fill()
+ // legs
+ c.strokeStyle='#ffe3d3';c.lineWidth=2.3;c.lineCap='round';c.fillStyle='#ff9cc0'
+ const lx=legX
+ for(const sd of lx>.5?[1,-1]:[-1,1]){
+  const x0=sd*2.2,x1=sd*2.4-sd*lx*6.5,y1=31-lx*1.5
+  c.beginPath();c.moveTo(x0,18);c.lineTo(x1,y1);c.stroke()
+  c.beginPath();c.ellipse(x1,y1+.8,2.1,1.4,0,0,TAU);c.fill()
  }
- c.fillStyle='rgba(255,130,160,.5)';c.beginPath();c.ellipse(-4,-4.5,2.4,1.5,0,0,TAU);c.ellipse(10.5,-4.5,2.4,1.5,0,0,TAU);c.fill()
- c.beginPath();c.arc(3,-4.6,1.6,PI*.15,PI*.85);c.stroke()
- // wand star
- c.globalCompositeOperation='lighter'
- dot(19,-6,15,'#ffd98a',.8);dot(19,-6,5,'#ffffff',1)
+ // petal dress
+ c.fillStyle='#fdfdff';c.beginPath();c.ellipse(0,4,4.2,5.2,0,0,TAU);c.fill()
+ for(let i=0;i<5;i++){
+  const a=(i-2)*.38,pg=c.createLinearGradient(0,6,0,21)
+  pg.addColorStop(0,'#e6f4ff');pg.addColorStop(1,i%2?'#a9d6ff':'#c9b8ff')
+  c.fillStyle=pg;c.save();c.translate(0,7);c.rotate(a)
+  c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(-5,7,0,14);c.quadraticCurveTo(5,7,0,0);c.fill();c.restore()
+ }
+ c.fillStyle='#fff6c8';for(const [dx,dy] of [[-3,12],[2,15],[5,11],[-6,16],[0,9]]){c.beginPath();c.arc(dx,dy,.7,0,TAU);c.fill()}
+ // arms (crossed arms: left under, right over)
+ c.strokeStyle='#ffe3d3';c.fillStyle='#ffe3d3';c.lineWidth=2.2;c.lineJoin='round'
+ limb(-4.3,1.5,armL[0],armL[1],7,6.5,-1);limb(4.3,1.5,armR[0],armR[1],7,6.5,1)
+ if(pose&&pose.arms==='heart'){c.fillStyle='#ff6f91';heartPath(0,4.5,.75);c.fill()}
+ // face and ears
+ c.fillStyle='#ffe8da'
+ for(const sd of [-1,1]){c.beginPath();c.moveTo(sd*10.5,-14);c.lineTo(sd*16,-19.5);c.lineTo(sd*10.8,-9.5);c.fill()}
+ c.beginPath();c.ellipse(0,-12.5,11.6,11,0,0,TAU);c.fill()
+ // fringe and side locks
+ c.fillStyle=hg;c.beginPath();c.moveTo(-12,-11);c.quadraticCurveTo(-11,-27,2,-25);c.quadraticCurveTo(14,-24,12.5,-10)
+ c.quadraticCurveTo(9,-17,4,-18.5);c.quadraticCurveTo(1,-15,-3,-18.5);c.quadraticCurveTo(-7,-15,-12,-11);c.fill()
+ c.beginPath();c.moveTo(-11.5,-12);c.quadraticCurveTo(-14,-3,-10,3);c.quadraticCurveTo(-10,-5,-9,-11);c.fill()
+ c.beginPath();c.moveTo(11.5,-12);c.quadraticCurveTo(14,-3,10,3);c.quadraticCurveTo(10,-5,9,-11);c.fill()
+ // flower crown
+ for(let i=0;i<5;i++){
+  const a=-PI*.82+i*PI*.16,x=13*cos(a),y=-13.5+13*sin(a)
+  c.fillStyle=i%2?'#ffffff':'#ffb3cf'
+  for(let k=0;k<5;k++){c.beginPath();c.arc(x+1.5*cos(k*TAU/5),y+1.5*sin(k*TAU/5),1.2,0,TAU);c.fill()}
+  c.fillStyle='#ffd34d';c.beginPath();c.arc(x,y,.9,0,TAU);c.fill()
+ }
+ drawFace(time)
  c.restore();c.globalCompositeOperation='source-over';c.globalAlpha=1
+}
+function drawHearts(){
+ for(const h of hearts){c.globalAlpha=clamp(h.life,0,1);c.fillStyle='#ff6f91';heartPath(h.x,h.y,h.s*1.6);c.fill()}
+ c.globalAlpha=1
 }
 // gold dust shaken off the wing tips on every downstroke
 function wingDust(n){
- for(const [lx,ly] of [[-32,-38],[-28,-6],[-26,22]]){
+ for(const [lx,ly] of [[-30,-32],[30,-32],[-22,16],[22,16]]){
   const [x,y]=fw(lx,ly)
-  for(let i=0;i<n;i++)parts.push({x:x+rnd(-4,4),y:y+rnd(-4,4),vx:rnd(-25,25)-fdir*15,vy:rnd(10,45),life:rnd(.8,1.5),max:1.5,col:pick(DUST),r:rnd(1.5,3.4),glit:true,g:40})
+  for(let i=0;i<n;i++)parts.push({x:x+rnd(-4,4),y:y+rnd(-4,4),vx:rnd(-22,22),vy:rnd(10,45),life:rnd(.8,1.5),max:1.5,col:pick(DUST),r:rnd(1.4,3.2)*Math.min(2,fz),glit:true,g:40})
  }
 }
 function dust(n,sp){
  const [x,y]=wandTip()
  for(let i=0;i<n;i++)parts.push({x:x+rnd(-6,6),y:y+rnd(-6,6),vx:rnd(-sp,sp),vy:rnd(5,sp*1.4),life:rnd(.7,1.4),max:1.4,col:pick(DUST),r:rnd(1.6,3.6),glit:true,g:45})
+}
+function fairyTarget(){
+ const t=geo(),sc=Math.min(W,H)/400
+ if(phase==='fin'){const [sx,sy]=starPos();return [sx+38*sc,sy+6*sc,1.25]}
+ if(phase==='intro'||phase==='end')return [wx,wy+(tz>4?14*FSC():0),tz]
+ // play/fail: small, spiralling up around the tree
+ const s=1-hD,ang=PI*.78+hD*2.5*TAU,r=t.half*(.04+.96*s)+22*sc
+ return [t.cx+r*cos(ang),t.top+s*t.h+sin(ang)*r*.18-26*sc,1]
+}
+function fairyStep(dt,time){
+ poseT-=dt;if(!pose||poseT<=0)nextPose()
+ const A=ARM[pose.arms]||ARM.rest,k=Math.min(1,dt*10)
+ armR=[armR[0]+(A[0][0]-armR[0])*k,armR[1]+(A[0][1]-armR[1])*k]
+ armL=[armL[0]+(A[1][0]-armL[0])*k,armL[1]+(A[1][1]-armL[1])*k]
+ if(pose.arms==='wave')armR[1]=A[0][1]+.55*sin(time*11)
+ legX+=((pose.legs?1:0)-legX)*k
+ blinkT-=dt;if(blinkT<=0){blinkOn=.13;blinkT=rnd(1.8,3.6)};blinkOn-=dt
+ const [tx,ty,z]=fairyTarget(),play=phase==='play'||phase==='fail'
+ const kp=Math.min(1,dt*(play?10:phase==='fin'?4:1.8))
+ const ox=fx;fx+=(tx-fx)*kp;fy+=(ty-fy)*kp;fz+=(z-fz)*Math.min(1,dt*(play?6:2.6))
+ tilt+=(clamp((fx-ox)/Math.max(dt,.001)/600,-.35,.35)-tilt)*Math.min(1,dt*6)
+ if(pose.face==='kiss'&&Math.random()<dt*2.5)heartPop(1)
+ for(const h of hearts){h.life-=dt;h.x+=h.vx*dt+sin(h.life*6)*.4;h.y+=h.vy*dt}
+ hearts=hearts.filter(h=>h.life>0)
 }
 
 // ---------- game ----------
@@ -412,7 +512,7 @@ function setHud(){
 function reset(){hT=0;hD=0;hV=0;beams=[];tapN=0;tLeft=LIMIT;started=false;parts=[];rockets=[];ripples=[];finT=0;fwT=0;failT=0}
 function hidePanels(){for(const id of ['intro','end','endBottom','fail','win'])$(id).hidden=true}
 function startGame(){
- audio();stopBgm();reset();phase='play';setHud();hidePanels()
+ audio();stopBgm();reset();phase='play';nextPose(true);setHud();hidePanels()
  $('hud').hidden=false;$('tapHint').hidden=false
 }
 $('go').onclick=e=>{e.stopPropagation();startGame()}
@@ -439,20 +539,20 @@ cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();tap((e.
 addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&phase==='play'){e.preventDefault();tap(W/2,H*.3)}})
 
 function win(){
- phase='fin';finT=0;$('hud').hidden=true
+ phase='fin';finT=0;nextPose(true);$('hud').hidden=true
  $('rec').textContent='성공! '+(LIMIT-tLeft).toFixed(1)+'초 만에 별에 닿았어요'
  $('win').hidden=false
  const [sx,sy]=starPos();sparkle(sx,sy,50,WARM,280)
  chime(G5,.05,.18);[C5,E5,G5,C5*2,E5*2].forEach((f,i)=>chime(f,.3+i*.12,.1))
 }
 function fail(){
- phase='fail';failT=0;$('hud').hidden=true
+ phase='fail';failT=0;nextPose(true);$('hud').hidden=true
  const pct=Math.round(hT*100)
  $('failMsg').innerHTML=(pct>=80?'거의 다 왔어요! ':'')+'요정이 별까지 '+pct+'% 올라갔어요.<br>조금만 더 빨리 톡톡톡 눌러 주세요!'
- step=Math.min(.09,step*1.08) // a little easier on every retry
+ step=Math.min(.075,step*1.08) // a little easier on every retry
  chime(E5,0,.1);chime(C5,.18,.1);chime(G5/2,.36,.1)
 }
-function showEnd(){phase='end';startBgm();$('win').hidden=true;$('end').hidden=false;$('endBottom').hidden=false}
+function showEnd(){phase='end';nextPose(true);startBgm();$('win').hidden=true;$('end').hidden=false;$('endBottom').hidden=false}
 
 function update(dt,time){
  rot+=dt*(phase==='fin'?.9:phase==='end'?.35:.22)
@@ -470,11 +570,7 @@ function update(dt,time){
  for(const b of beams)b.life-=dt*4
  beams=beams.filter(b=>b.life>0)
  flapK=Math.max(0,flapK-dt*2.5)
- // fairy follows her path; faces the way she moves
- const [tx,ty]=fairyTarget(time),k=Math.min(1,dt*(phase==='fin'?4:18))
- if(Math.abs(tx-fx)>1.5)fdirT=tx>fx?1:-1
- fdir+=(fdirT-fdir)*Math.min(1,dt*10);if(Math.abs(fdir)<.15)fdir=fdirT*.15
- fx+=(tx-fx)*k;fy+=(ty-fy)*k
+ fairyStep(dt,time)
  flapPh+=dt*(14+flapK*30)
  const sNow=sin(flapPh);if(lastSin>=0&&sNow<0)wingDust(flapK>.3?2:1);lastSin=sNow
  if(phase==='fin'||phase==='end'){
@@ -503,10 +599,12 @@ let last=performance.now()
 function loop(now){
  const dt=Math.min(.05,(now-last)/1000);last=now
  const time=now/1000
- update(dt,time);drawSky(time);drawTree(time);drawFairy(time);drawFront(time,dt)
+ update(dt,time);drawSky(time);drawTree(time)
+ if(fz<1.6){drawFairy(time);drawFront(time,dt)}else{drawFront(time,dt);drawFairy(time)}
+ drawHearts()
  requestAnimationFrame(loop)
 }
-{const [x,y]=fairyTarget(0);fx=x;fy=y}
+nextPose(true);{const [x,y]=fairyTarget();fx=x;fy=y}
 requestAnimationFrame(loop)
 }
 </script>
