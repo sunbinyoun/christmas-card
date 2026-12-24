@@ -323,12 +323,12 @@ const ARM={rest:[[.45,-.25],[.45,-.25]],wave:[[2.5,.4],[.45,-.25]],heart:[[.9,-2
  cross:[[.3,-2.05],[.3,-2.05]],surprise:[[2,.9],[2,.9]]}
 let armR=[.45,-.25],armL=[.45,-.25],legX=0
 const SEQ={
- intro:[{arms:'wave',face:'smile',dur:2.6},{arms:'heart',face:'happy',dur:2.4},{arms:'rest',face:'kiss',close:1,dur:3.8},{arms:'hips',legs:1,face:'wink',dur:2.6}],
+ intro:[{arms:'wave',face:'smile',dur:2.6},{arms:'heart',face:'happy',dur:2.4},{arms:'rest',face:'kiss',close:1,dur:1.4},{arms:'hips',legs:1,face:'wink',dur:2.6},{arms:'cross',legs:1,face:'smile',dur:2.6},{arms:'surprise',face:'surprise',dur:2}],
  play:[{arms:'wave',face:'smile',dur:1.3},{arms:'heart',face:'happy',dur:1.3}],
  fail:[{arms:'surprise',face:'surprise',dur:9}],
  fin:[{arms:'heart',face:'happy',dur:9}],
  end:[{arms:'hips',legs:1,face:'wink',dur:2.8},{arms:'cross',legs:1,face:'smile',dur:2.8},{arms:'surprise',face:'surprise',dur:2.2},
-  {arms:'wave',face:'wink',dur:2.4},{arms:'heart',face:'happy',dur:2.6},{arms:'rest',face:'kiss',close:1,dur:3.8}]
+  {arms:'wave',face:'wink',dur:2.4},{arms:'heart',face:'happy',dur:2.6},{arms:'rest',face:'kiss',close:1,dur:1.4}]
 }
 const FSC=()=>geo().h/5/74*fz // at fz=1 the whole fairy, wings included, is about 1/5 of the tree
 function fw(lx,ly){const sc=FSC();return [fx+lx*sc,fy+bobY+ly*sc]}
@@ -497,8 +497,8 @@ function fairyStep(dt,time){
  legX+=((pose.legs?1:0)-legX)*k
  blinkT-=dt;if(blinkT<=0){blinkOn=.13;blinkT=rnd(1.8,3.6)};blinkOn-=dt
  const [tx,ty,z]=fairyTarget(),play=phase==='play'||phase==='fail'
- const kp=Math.min(1,dt*(play?10:phase==='fin'?4:1.8))
- const ox=fx;fx+=(tx-fx)*kp;fy+=(ty-fy)*kp;fz+=(z-fz)*Math.min(1,dt*(play?6:2.6))
+ const kp=Math.min(1,dt*(play?10:phase==='fin'?4:(z>4||fz>3)?4:1.8))
+ const ox=fx;fx+=(tx-fx)*kp;fy+=(ty-fy)*kp;fz+=(z-fz)*Math.min(1,dt*(play?6:(z>4||fz>3)?5:2.6))
  tilt+=(clamp((fx-ox)/Math.max(dt,.001)/600,-.35,.35)-tilt)*Math.min(1,dt*6)
  if(pose.face==='kiss'&&Math.random()<dt*2.5)heartPop(1)
  for(const h of hearts){h.life-=dt;h.x+=h.vx*dt+sin(h.life*6)*.4;h.y+=h.vy*dt}
